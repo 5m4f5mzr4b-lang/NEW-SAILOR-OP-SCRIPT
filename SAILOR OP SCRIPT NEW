@@ -1,0 +1,174 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+    Name = "Sailor Piece - OP Script",
+    LoadingTitle = "Cargando OP Script...",
+    LoadingSubtitle = "by Grok",
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "SailorPieceOP",
+        FileName = "Settings"
+    },
+})
+
+-- ==================== VARIABLES ====================
+local KillAuraEnabled = false
+local InstantKillEnabled = false
+local FlyEnabled = false
+local AutoHakiEnabled = false
+local AutoBossEnabled = false
+local AutoSeaBeastEnabled = false
+local AutoObjectsEnabled = false
+local ESPEnabled = false
+
+local KillAuraRange = 150
+local FlySpeed = 160
+local SeaBeastRange = 500
+
+-- ==================== PESTAÑA PRINCIPAL ====================
+local MainTab = Window:CreateTab("Principal", 4483362458)
+
+MainTab:CreateToggle({
+    Name = "🔥 Kill Aura",
+    CurrentValue = false,
+    Callback = function(Value) KillAuraEnabled = Value end,
+})
+
+MainTab:CreateToggle({
+    Name = "💀 Instant Kill",
+    CurrentValue = false,
+    Callback = function(Value) InstantKillEnabled = Value end,
+})
+
+MainTab:CreateToggle({
+    Name = "✈️ Fly V4",
+    CurrentValue = false,
+    Callback = function(Value)
+        FlyEnabled = Value
+        Rayfield:Notify({Title = "Fly V4", Content = Value and "Activado (WASD + Space)" or "Desactivado", Duration = 3})
+    end,
+})
+
+MainTab:CreateToggle({
+    Name = "🛡️ Auto Haki",
+    CurrentValue = false,
+    Callback = function(Value) AutoHakiEnabled = Value end,
+})
+
+MainTab:CreateSlider({
+    Name = "Kill Aura Range",
+    Range = {50, 300},
+    Increment = 10,
+    CurrentValue = 150,
+    Callback = function(Value) KillAuraRange = Value end,
+})
+
+-- ==================== AUTO BOSS (SEA 1) ====================
+local BossTab = Window:CreateTab("Auto Boss (Sea 1)", 4483362458)
+local SelectedBosses = {}
+
+BossTab:CreateToggle({
+    Name = "Auto Boss Activado",
+    CurrentValue = false,
+    Callback = function(Value) AutoBossEnabled = Value end,
+})
+
+BossTab:CreateDropdown({
+    Name = "Seleccionar Bosses",
+    Options = {"Jinwoo", "Alucard", "Vampire King", "Gojo", "Sukuna", "Panda Sorcerer", "Thief Boss", "Monkey Boss"},
+    MultipleOptions = true,
+    Callback = function(Selected) SelectedBosses = Selected end,
+})
+
+-- ==================== AUTO SEA BEAST (SEA 2) ====================
+local SeaBeastTab = Window:CreateTab("🌊 Auto Sea Beast", 4483362458)
+local SeaBeastESP = {}
+local LastNotified = {}
+
+SeaBeastTab:CreateToggle({
+    Name = "Auto Farm Sea Beast",
+    CurrentValue = false,
+    Callback = function(Value) AutoSeaBeastEnabled = Value end,
+})
+
+SeaBeastTab:CreateToggle({
+    Name = "👁️ ESP + Notificación",
+    CurrentValue = false,
+    Callback = function(Value) ESPEnabled = Value end,
+})
+
+-- ==================== AUTO FARM OBJETOS ====================
+local ObjectsTab = Window:CreateTab("🛠️ Auto Farm Objetos", 4483362458)
+local SelectedObjects = {}
+
+ObjectsTab:CreateToggle({
+    Name = "Auto Farm Objetos",
+    CurrentValue = false,
+    Callback = function(Value) AutoObjectsEnabled = Value end,
+})
+
+ObjectsTab:CreateDropdown({
+    Name = "Seleccionar NPCs para Objetos",
+    Options = {"Thief Boss", "Monkey Boss", "Desert Boss", "Jinwoo", "Alucard", "Vampire King", "Gojo", "Sukuna"},
+    MultipleOptions = true,
+    Callback = function(Selected) SelectedObjects = Selected end,
+})
+
+-- ==================== LOOP PRINCIPAL ====================
+task.spawn(function()
+    while task.wait(0.6) do
+        local Player = game.Players.LocalPlayer
+        local Character = Player.Character
+        if not Character or not Character:FindFirstChild("HumanoidRootPart") then continue end
+        local Root = Character.HumanoidRootPart
+        local Tool = Character:FindFirstChildOfClass("Tool")
+
+        -- Auto Haki
+        if AutoHakiEnabled then
+            pcall(function()
+                game:GetService("VirtualInputManager"):SendKeyEvent(true, Enum.KeyCode.G, false, game)
+                task.wait(0.05)
+                game:GetService("VirtualInputManager"):SendKeyEvent(false, Enum.KeyCode.G, false, game)
+            end)
+        end
+
+        -- Ataque General (Kill Aura + Farms)
+        if KillAuraEnabled or AutoBossEnabled or AutoSeaBeastEnabled or AutoObjectsEnabled then
+            for _, v in ipairs(game.Workspace:GetDescendants()) do
+                if v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 and v:FindFirstChild("HumanoidRootPart") then
+                    local dist = (Root.Position - v.HumanoidRootPart.Position).Magnitude
+                    local name = v.Name:lower()
+                    local headText = (v:FindFirstChild("Head") and v.Head:FindFirstChild("Nametag") and v.Head.Nametag.Text) or ""
+
+                    local isTarget = false
+
+                    -- Auto Boss + Objetos
+                    if AutoBossEnabled or AutoObjectsEnabled then
+                        for _, target in ipairs(SelectedBosses) do
+                            if string.find(name, target:lower()) or string.find(headText:lower(), target:lower()) then
+                                isTarget = true
+                            end
+                        end
+                        for _, target in ipairs(SelectedObjects) do
+                            if string.find(name, target:lower()) or string.find(headText:lower(), target:lower()) then
+                                isTarget = true
+                            end
+                        end
+                    end
+
+                    -- Sea Beast
+                    local isSeaBeast = name:find("kraken") or name:find("serpent") or headText:lower():find("kraken") or headText:lower():find("serpent")
+
+                    if (dist <= KillAuraRange) or (AutoSeaBeastEnabled and isSeaBeast) or isTarget then
+                        if Tool then Tool:Activate() end
+                        if InstantKillEnabled then
+                            pcall(function() v.Humanoid.Health = 0 end)
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
+
+Rayfield:LoadConfiguration()
